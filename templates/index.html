@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MNC Support Chatbot</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: lightblue;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 1200px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 10px;
+            font-size: 18px;
+        }
+
+        .message.user .message-avatar {
+            background: #4f46e5;
+            color: white;
+            order: 1;
+        }
+
+        .message.bot .message-avatar {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .chat-input-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #4f46e5;
+        }
+
+        .send-button {
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Execution Flow Panel - Terminal Style */
+        .execution-panel {
+            width: 400px;
+            background: #0d1117;
+            color: #c9d1d9;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #30363d;
+        }
+
+        .execution-header {
+            padding: 15px 20px;
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .execution-header h3 {
+            color: #58a6ff;
+            font-size: 14px;
+            margin: 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red { background: #ff5f56; }
+        .terminal-dot.yellow { background: #ffbd2e; }
+        .terminal-dot.green { background: #27ca3f; }
+
+        .execution-content {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-family: 'Courier New', 'Monaco', 'Menlo', monospace;
+            font-size: 11px;
+            line-height: 1.4;
+            background: #0d1117;
+            max-height: calc(100vh - 200px);
+        }
+
+        .terminal-line {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: flex-start;
+            word-wrap: break-word;
+        }
+
+        .terminal-prompt {
+            color: #58a6ff;
+            margin-right: 8px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .terminal-timestamp {
+            color: #7d8590;
+            margin-right: 8px;
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+
+        .terminal-content {
+            color: #c9d1d9;
+            flex: 1;
+        }
+
+        .terminal-success { color: #3fb950; }
+        .terminal-warning { color: #d29922; }
+        .terminal-error { color: #f85149; }
+        .terminal-info { color: #58a6ff; }
+        .terminal-highlight { color: #f0883e; }
+
+        .execution-step {
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            background: #21262d;
+            border-radius: 6px;
+            border-left: 3px solid #238636;
+            font-family: 'Courier New', monospace;
+        }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .step-label {
+            color: #58a6ff;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        .step-time {
+            color: #7d8590;
+            font-size: 10px;
+        }
+
+        .step-value {
+            color: #c9d1d9;
+            font-size: 11px;
+            word-break: break-word;
+        }
+
+        .terminal-separator {
+            border-bottom: 1px solid #30363d;
+            margin: 10px 0;
+        }
+
+        .agent-indicator {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #4f46e5;
+            color: white;
+            border-radius: 12px;
+            font-size: 10px;
+            margin-left: 10px;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .loading-dots {
+            display: inline-block;
+        }
+
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .chat-container {
+                width: 95%;
+                height: 95vh;
+                flex-direction: column;
+            }
+            
+            .execution-panel {
+                width: 100%;
+                height: 200px;
+                order: -1;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+        }
+
+        /* Scrollbar Styling */
+        .chat-messages::-webkit-scrollbar,
+        .execution-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .execution-content::-webkit-scrollbar-track {
+            background: #374151;
+        }
+
+        .execution-content::-webkit-scrollbar-thumb {
+            background: #6b7280;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-main">
+            <div class="chat-header">
+                <h1><i class="fas fa-robot"></i> MNC Support Assistant</h1>
+                <p>Your AI-powered support for HR, IT, Academy, Transport & More</p>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <strong>Welcome to MNC Support Assistant!</strong><br><br>
+                        I can help you with:<br>
+                        • <strong>HR:</strong> Leave policies, payroll, benefits<br>
+                        • <strong>IT Support:</strong> Hardware & software issues<br>
+                        • <strong>Academy:</strong> Training & certifications<br>
+                        • <strong>Onboarding:</strong> New hire assistance<br>
+                        • <strong>Transport:</strong> Cab booking & shuttle info<br>
+                        • <strong>Hospitality:</strong> Food services & meeting rooms<br><br>
+                        How can I assist you today?
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input-container">
+                <form class="chat-input-form" id="chatForm">
+                    <input 
+                        type="text" 
+                        class="chat-input" 
+                        id="messageInput" 
+                        placeholder="Type your message here..." 
+                        autocomplete="off"
+                        required
+                    >
+                    <button type="submit" class="send-button" id="sendButton">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="execution-panel">
+            <div class="execution-header">
+                <h3><i class="fas fa-terminal"></i> agent-terminal</h3>
+                <div class="terminal-controls">
+                    <div class="terminal-dot red"></div>
+                    <div class="terminal-dot yellow"></div>
+                    <div class="terminal-dot green"></div>
+                </div>
+            </div>
+            <div class="execution-content" id="executionContent">
+                <div class="terminal-line">
+                    <span class="terminal-prompt">$</span>
+                    <span class="terminal-timestamp" id="initTime"></span>
+                    <span class="terminal-content terminal-success">Multi-Agent Support System initialized</span>
+                </div>
+                <div class="terminal-line">
+                    <span class="terminal-prompt">></span>
+                    <span class="terminal-timestamp" id="readyTime"></span>
+                    <span class="terminal-content terminal-info">System ready to process queries</span>
+                </div>
+                <div class="terminal-separator"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const executionContent = document.getElementById('executionContent');
+
+        let currentAgent = null;
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, 'user');
+            messageInput.value = '';
+            
+            // Show loading state
+            sendButton.disabled = true;
+            addLoadingMessage();
+            addTerminalLine('process', 'Analyzing message context...');
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+                
+                // Remove loading message
+                removeLoadingMessage();
+                
+                if (data.status === 'success') {
+                    // Add bot response
+                    addMessage(data.response, 'bot', data.agent_info);
+                    
+                    // Update execution flow
+                    updateExecutionFlowComplete(data.execution_flow, data.agent_info);
+                } else {
+                    addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+                    addTerminalLine('error', data.error || 'Unknown error occurred');
+                }
+            } catch (error) {
+                removeLoadingMessage();
+                addMessage('Sorry, I\'m having trouble connecting. Please try again.', 'bot');
+                addTerminalLine('error', 'Failed to connect to server');
+            }
+            
+            sendButton.disabled = false;
+            messageInput.focus();
+        });
+
+        function addMessage(content, sender, agentInfo = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            if (sender === 'user') {
+                avatar.innerHTML = '<i class="fas fa-user"></i>';
+                messageContent.textContent = content;
+            } else {
+                avatar.innerHTML = '<i class="fas fa-robot"></i>';
+                
+                if (agentInfo) {
+                    const agentIndicator = `<span class="agent-indicator">${agentInfo.name}</span>`;
+                    messageContent.innerHTML = content + agentIndicator;
+                } else {
+                    messageContent.textContent = content;
+                }
+            }
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addLoadingMessage() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot loading-message';
+            messageDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content loading">
+                    <span>Thinking</span>
+                    <span class="loading-dots"></span>
+                </div>
+            `;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeLoadingMessage() {
+            const loadingMessage = document.querySelector('.loading-message');
+            if (loadingMessage) {
+                loadingMessage.remove();
+            }
+        }
+
+        function addTerminalLine(type, content, timestamp = null) {
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            
+            const time = timestamp || new Date().toLocaleTimeString('en-US', { 
+                hour12: false, 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            });
+            
+            let prompt = '>';
+            let cssClass = 'terminal-info';
+            
+            switch(type) {
+                case 'input':
+                    prompt = '$';
+                    cssClass = 'terminal-highlight';
+                    break;
+                case 'success':
+                    prompt = '✓';
+                    cssClass = 'terminal-success';
+                    break;
+                case 'error':
+                    prompt = '✗';
+                    cssClass = 'terminal-error';
+                    break;
+                case 'warning':
+                    prompt = '!';
+                    cssClass = 'terminal-warning';
+                    break;
+                case 'process':
+                    prompt = '→';
+                    cssClass = 'terminal-info';
+                    break;
+            }
+            
+            line.innerHTML = `
+                <span class="terminal-prompt">${prompt}</span>
+                <span class="terminal-timestamp">${time}</span>
+                <span class="terminal-content ${cssClass}">${content}</span>
+            `;
+            
+            executionContent.appendChild(line);
+            executionContent.scrollTop = executionContent.scrollHeight;
+        }
+
+        function addTerminalSeparator() {
+            const separator = document.createElement('div');
+            separator.className = 'terminal-separator';
+            executionContent.appendChild(separator);
+        }
+
+        function updateExecutionFlow(step, details) {
+            addTerminalLine('process', `${step}: ${details}`);
+        }
+
+        function updateExecutionFlowComplete(executionFlow, agentInfo) {
+            // Add query processing log
+            addTerminalLine('input', `Processing: "${executionFlow.user_message.substring(0, 50)}${executionFlow.user_message.length > 50 ? '...' : ''}"`);
+            
+            // Add analysis method
+            const method = executionFlow.analysis_method || 'keyword_matching';
+            const methodDisplay = method === 'vertex_ai' ? 'Vertex AI (Gemini)' : 'Keyword Matching';
+            addTerminalLine('process', `Analysis Method: ${methodDisplay}`);
+            
+            // Add context detection
+            addTerminalLine('process', `Context Detected: ${executionFlow.detected_context}`);
+            
+            // Add reasoning if available
+            if (executionFlow.reasoning) {
+                addTerminalLine('process', `Reasoning: ${executionFlow.reasoning}`);
+            }
+            
+            // Add agent selection
+            const agentDisplay = `${agentInfo.name} (${agentInfo.type})`;
+            addTerminalLine('process', `Agent Selected: ${agentDisplay}`);
+            
+            // Add confidence score with color coding
+            const confidence = (executionFlow.confidence_score * 100).toFixed(1);
+            const confidenceType = confidence >= 80 ? 'success' : confidence >= 60 ? 'warning' : 'error';
+            addTerminalLine(confidenceType, `Confidence: ${confidence}%`);
+            
+            // Add agent switching info
+            if (agentInfo.switched) {
+                addTerminalLine('warning', 'Agent Context Switched');
+            }
+            
+            // Add processing time
+            const processingTime = `${executionFlow.processing_time}s`;
+            addTerminalLine('success', `Processing Time: ${processingTime}`);
+            
+            // Add completion status
+            addTerminalLine('success', 'Response Generated Successfully');
+            
+            // Add separator for next query
+            addTerminalSeparator();
+        }
+
+        // Initialize terminal timestamps and focus on input when page loads
+        window.addEventListener('load', () => {
+            const now = new Date().toLocaleTimeString('en-US', { 
+                hour12: false, 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            });
+            document.getElementById('initTime').textContent = now;
+            document.getElementById('readyTime').textContent = now;
+            messageInput.focus();
+        });
+
+        // Handle Enter key
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Google App Engine configuration
+runtime: python39
+
+# Environment variables (REPLACE WITH YOUR ACTUAL VALUES)
+env_variables:
+  # 🔑 REQUIRED: Your Google Cloud Project ID
+  GOOGLE_CLOUD_PROJECT: "cog01k1zwva0mjpdjzgwa2ketyg2y"
+  
+  # 🌍 OPTIONAL: Vertex AI location (default: us-central1)
+  VERTEX_AI_LOCATION: "us-central1"
+  
+  # 🔧 OPTIONAL: Additional configuration
+  # FLASK_ENV: "production"
+
+# Automatic scaling configuration
+automatic_scaling:
+  min_instances: 1
+  max_instances: 10
+  target_cpu_utilization: 0.6
+
+# Resource allocation
+resources:
+  cpu: 1
+  memory_gb: 0.5
+  disk_size_gb: 10
+
+# Health check configuration
+readiness_check:
+  path: "/health"
+  check_interval_sec: 5
+  timeout_sec: 4
+  failure_threshold: 2
+  success_threshold: 2
+
+liveness_check:
+  path: "/health"
+  check_interval_sec: 30
+  timeout_sec: 4
+  failure_threshold: 4
+  success_threshold: 2
